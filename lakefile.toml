@@ -1,0 +1,19 @@
+name = "lean-agent"
+version = "0.2.0"
+defaultTargets = ["lean-agent"]
+testDriver = "leanAgentTests"
+
+[[lean_lib]]
+name = "LeanAgent"
+
+[[lean_lib]]
+name = "LeanAgentProofs"
+srcDir = "proofs"
+
+[[lean_exe]]
+name = "lean-agent"
+root = "Main"
+
+[[lean_exe]]
+name = "leanAgentTests"
+root = "Tests"

@@ -1,0 +1,6 @@
+# Ignore the `build/` directory in the package root.
+/build
+
+# Lean / Lake build outputs
+.lake/
+*.tmp
