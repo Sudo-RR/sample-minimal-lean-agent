@@ -203,6 +203,16 @@ private def testValidation : IO Unit := do
   check (validateToolArguments tool "t" (obj []) matches .error _) "missing required"
   check (match validateToolArguments tool "t" (obj []) (some "bad json") with
     | .error e => e == "Invalid arguments for tool \"t\": bad json" | .ok _ => false) "arguments error"
+  let enumTool (type values : String) : Tool :=
+    let schema := parse! s!"\{\"type\":\"object\",\"properties\":\{\"n\":\{\"type\":\"{type}\",\"enum\":{values}}}}"
+    { name := "t", description := "", parameters := schema }
+  let enumError := "Validation failed for tool \"t\":\n  - n: must be equal to one of the allowed values\n"
+  check (match validateToolArguments (enumTool "integer" "[1,2,3]") "t" (parse! "{\"n\":\"2\"}") with
+    | .ok v => v == parse! "{\"n\":2}" | .error _ => false) "enum accepts a coerced value"
+  check (match validateToolArguments (enumTool "integer" "[1,2,3]") "t" (parse! "{\"n\":\"4\"}") with
+    | .error e => e.startsWith enumError | .ok _ => false) "enum rejects other values"
+  check (match validateToolArguments (enumTool "integer" "[\"42\"]") "t" (parse! "{\"n\":\"42\"}") with
+    | .error e => e.startsWith enumError | .ok _ => false) "enum is checked after coercion"
 
 /-! ## Bedrock -/
 

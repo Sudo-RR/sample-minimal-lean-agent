@@ -19,10 +19,16 @@ private def isInteger (n : JsonNumber) : Bool := n.exponent == 0 || n.mantissa %
 
 /-- Coerce and check `value` against `schema`, collecting `(path, message)` errors. -/
 partial def checkSchema (schema value : Json) (path : String) : StateM (Array (String × String)) Json := do
+  let errorCount := (← get).size
+  let coerced ← coerce
+  -- As in pi, `enum` applies to the coerced value.
+  if let some (.arr options) := field? schema "enum" then
+    if (← get).size == errorCount && !options.contains coerced then
+      modify (·.push (path, "must be equal to one of the allowed values"))
+  return coerced
+where coerce : StateM (Array (String × String)) Json := do
   let fail (msg : String) : StateM (Array (String × String)) Json := do
     modify (·.push (path, msg)); return value
-  if let some (.arr options) := field? schema "enum" then
-    unless options.contains value do return ← fail s!"must be equal to one of the allowed values"
   match str schema "type" with
   | "string" => match value with
     | .str _ => return value
